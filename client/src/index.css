@@ -14,34 +14,34 @@
   --elevate-1: rgba(0,0,0, .03);
   --elevate-2: rgba(0,0,0, .08);
 
-  --background: 248 250 252; /* slate-50 */
-  --foreground: 15 23 42; /* slate-900 */
-  --border: 226 232 240; /* slate-200 */
-  --card: 255 255 255; /* white */
-  --card-foreground: 15 23 42; /* slate-900 */
-  --card-border: 226 232 240; /* slate-200 */
-  --sidebar: 248 250 252; /* slate-50 */
-  --sidebar-foreground: 15 23 42; /* slate-900 */
-  --sidebar-border: 226 232 240; /* slate-200 */
-  --sidebar-primary: 99 102 241; /* indigo-500 */
-  --sidebar-primary-foreground: 248 250 252; /* slate-50 */
-  --sidebar-accent: 241 245 249; /* slate-100 */
-  --sidebar-accent-foreground: 15 23 42; /* slate-900 */
-  --sidebar-ring: 99 102 241; /* indigo-500 */
-  --popover: 255 255 255; /* white */
-  --popover-foreground: 15 23 42; /* slate-900 */
-  --popover-border: 226 232 240; /* slate-200 */
+  --background: 0 0 0; /* black */
+  --foreground: 255 255 255; /* white */
+  --border: 38 38 38; /* gray-800 */
+  --card: 23 23 23; /* gray-900 */
+  --card-foreground: 255 255 255; /* white */
+  --card-border: 38 38 38; /* gray-800 */
+  --sidebar: 0 0 0; /* black */
+  --sidebar-foreground: 255 255 255; /* white */
+  --sidebar-border: 38 38 38; /* gray-800 */
+  --sidebar-primary: 59 130 246; /* blue-500 */
+  --sidebar-primary-foreground: 255 255 255; /* white */
+  --sidebar-accent: 38 38 38; /* gray-800 */
+  --sidebar-accent-foreground: 255 255 255; /* white */
+  --sidebar-ring: 59 130 246; /* blue-500 */
+  --popover: 23 23 23; /* gray-900 */
+  --popover-foreground: 255 255 255; /* white */
+  --popover-border: 38 38 38; /* gray-800 */
   --primary: 59 130 246; /* blue-500 */
-  --primary-foreground: 248 250 252; /* slate-50 */
-  --secondary: 241 245 249; /* slate-100 */
-  --secondary-foreground: 15 23 42; /* slate-900 */
-  --muted: 241 245 249; /* slate-100 */
-  --muted-foreground: 100 116 139; /* slate-500 */
-  --accent: 99 102 241; /* indigo-500 */
-  --accent-foreground: 248 250 252; /* slate-50 */
+  --primary-foreground: 255 255 255; /* white */
+  --secondary: 38 38 38; /* gray-800 */
+  --secondary-foreground: 255 255 255; /* white */
+  --muted: 38 38 38; /* gray-800 */
+  --muted-foreground: 163 163 163; /* gray-400 */
+  --accent: 59 130 246; /* blue-500 */
+  --accent-foreground: 255 255 255; /* white */
   --destructive: 239 68 68; /* red-500 */
-  --destructive-foreground: 248 250 252; /* slate-50 */
-  --input: 226 232 240; /* slate-200 */
+  --destructive-foreground: 255 255 255; /* white */
+  --input: 38 38 38; /* gray-800 */
   --ring: 59 130 246; /* blue-500 */
   --chart-1: 59 130 246; /* blue-500 */
   --chart-2: 16 185 129; /* emerald-500 */

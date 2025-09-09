@@ -24,7 +24,7 @@ export function useTimer() {
         startTime: new Date(),
         isRunning: true,
         projectId: data.projectId || null,
-        userId: "default",
+        userId: "camila",
       });
       return response.json();
     },
