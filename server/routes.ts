@@ -103,15 +103,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/time-entries", async (req, res) => {
     try {
+      console.log("Original body:", req.body);
+      
       // Convert ISO strings to Date objects for schema validation
       const processedBody = { ...req.body };
       if (processedBody.startTime) {
+        console.log("Original startTime:", processedBody.startTime, "Type:", typeof processedBody.startTime);
         processedBody.startTime = new Date(processedBody.startTime);
+        console.log("Converted startTime:", processedBody.startTime, "Type:", typeof processedBody.startTime);
       }
       if (processedBody.endTime) {
+        console.log("Original endTime:", processedBody.endTime, "Type:", typeof processedBody.endTime);
         processedBody.endTime = new Date(processedBody.endTime);
+        console.log("Converted endTime:", processedBody.endTime, "Type:", typeof processedBody.endTime);
       }
       
+      console.log("Processed body:", processedBody);
       const entryData = insertTimeEntrySchema.parse({ ...processedBody, userId: defaultUserId });
       const entry = await storage.createTimeEntry(entryData);
       res.json(entry);
