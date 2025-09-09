@@ -29,6 +29,25 @@ export function TimeBlockModal({ isOpen, onClose, timeEntry }: TimeBlockModalPro
     queryKey: ["/api/projects"],
   });
 
+  // Create time entry mutation
+  const createTimeEntryMutation = useMutation({
+    mutationFn: async (data: {
+      description?: string;
+      projectId?: string;
+      startTime: Date;
+      endTime?: Date;
+      duration?: number;
+      userId: string;
+    }) => {
+      const response = await apiRequest("POST", "/api/time-entries", data);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/time-entries"] });
+      onClose();
+    },
+  });
+
   // Update time entry mutation
   const updateTimeEntryMutation = useMutation({
     mutationFn: async (data: {
@@ -100,14 +119,26 @@ export function TimeBlockModal({ isOpen, onClose, timeEntry }: TimeBlockModalPro
       duration = Math.floor((endDateTime.getTime() - startDateTime.getTime()) / 1000);
     }
 
-    updateTimeEntryMutation.mutate({
-      id: timeEntry.id,
-      description,
-      projectId: selectedProjectId === "none" ? undefined : selectedProjectId,
-      startTime: startDateTime,
-      endTime: endDateTime,
-      duration,
-    });
+    // Check if this is a temp entry (new entry)
+    if (timeEntry.id.startsWith('temp-')) {
+      createTimeEntryMutation.mutate({
+        description,
+        projectId: selectedProjectId === "none" ? undefined : selectedProjectId,
+        startTime: startDateTime,
+        endTime: endDateTime,
+        duration,
+        userId: timeEntry.userId,
+      });
+    } else {
+      updateTimeEntryMutation.mutate({
+        id: timeEntry.id,
+        description,
+        projectId: selectedProjectId === "none" ? undefined : selectedProjectId,
+        startTime: startDateTime,
+        endTime: endDateTime,
+        duration,
+      });
+    }
   };
 
   const handleDelete = () => {

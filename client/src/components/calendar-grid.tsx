@@ -12,7 +12,7 @@ export function CalendarGrid({ selectedDate }: CalendarGridProps) {
   const [selectedTimeEntry, setSelectedTimeEntry] = useState<TimeEntryWithDetails | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [resizing, setResizing] = useState<{ entryId: string; handle: 'top' | 'bottom' } | null>(null);
-  const [dragStart, setDragStart] = useState<{ y: number; startTime: Date; endTime?: Date } | null>(null);
+  const [dragStart, setDragStart] = useState<{ y: number; startTime: Date; endTime?: Date; dayIndex: number } | null>(null);
   const [isCreatingTimeBlock, setIsCreatingTimeBlock] = useState(false);
   const gridRef = useRef<HTMLDivElement>(null);
 
@@ -199,12 +199,12 @@ export function CalendarGrid({ selectedDate }: CalendarGridProps) {
                   onMouseDown={(e) => {
                     const time = getTimeFromPosition(e.clientY, dayIndex);
                     if (time) {
-                      setDragStart({ y: e.clientY, startTime: time });
+                      setDragStart({ y: e.clientY, startTime: time, dayIndex });
                       setIsCreatingTimeBlock(true);
                     }
                   }}
                   onMouseMove={(e) => {
-                    if (dragStart && isCreatingTimeBlock) {
+                    if (dragStart && isCreatingTimeBlock && dragStart.dayIndex === dayIndex) {
                       const endTime = getTimeFromPosition(e.clientY, dayIndex);
                       if (endTime) {
                         setDragStart({ ...dragStart, endTime });
@@ -250,7 +250,7 @@ export function CalendarGrid({ selectedDate }: CalendarGridProps) {
                   {dayEntries.map(entry => renderTimeBlock(entry, dayIndex))}
                   
                   {/* Preview for drag creation */}
-                  {dragStart && isCreatingTimeBlock && dragStart.endTime && (
+                  {dragStart && isCreatingTimeBlock && dragStart.endTime && dragStart.dayIndex === dayIndex && (
                     <div
                       className="absolute bg-blue-200 border-2 border-blue-400 opacity-50"
                       style={{
