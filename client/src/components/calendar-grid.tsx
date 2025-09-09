@@ -21,10 +21,16 @@ export function CalendarGrid({ selectedDate }: CalendarGridProps) {
 
   // Fetch time entries for the week
   const { data: timeEntries = [], isLoading } = useQuery<TimeEntryWithDetails[]>({
-    queryKey: ["/api/time-entries", { 
-      startDate: weekStart.toISOString(), 
-      endDate: weekEnd.toISOString() 
-    }],
+    queryKey: ["/api/time-entries", weekStart.toISOString(), weekEnd.toISOString()],
+    queryFn: async () => {
+      const params = new URLSearchParams({
+        startDate: weekStart.toISOString(),
+        endDate: weekEnd.toISOString()
+      });
+      const response = await fetch(`/api/time-entries?${params}`);
+      if (!response.ok) throw new Error('Failed to fetch time entries');
+      return response.json();
+    },
   });
 
   const weekdays = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
