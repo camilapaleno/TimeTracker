@@ -13,6 +13,7 @@ export function CalendarGrid({ selectedDate }: CalendarGridProps) {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [resizing, setResizing] = useState<{ entryId: string; handle: 'top' | 'bottom' } | null>(null);
   const [dragStart, setDragStart] = useState<{ y: number; startTime: Date; endTime?: Date } | null>(null);
+  const [isCreatingTimeBlock, setIsCreatingTimeBlock] = useState(false);
   const gridRef = useRef<HTMLDivElement>(null);
 
   const weekStart = startOfWeek(selectedDate, { weekStartsOn: 1 });
@@ -28,6 +29,23 @@ export function CalendarGrid({ selectedDate }: CalendarGridProps) {
 
   const weekdays = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
   const hours = Array.from({ length: 12 }, (_, i) => i + 9); // 9 AM to 8 PM
+
+  // Convert screen position to time
+  const getTimeFromPosition = useCallback((y: number, dayIndex: number) => {
+    if (!gridRef.current) return null;
+    
+    const rect = gridRef.current.getBoundingClientRect();
+    const relativeY = y - rect.top;
+    const hourHeight = 64; // 64px per hour
+    const hour = Math.floor(relativeY / hourHeight) + 9; // Starting from 9 AM
+    const minute = Math.floor(((relativeY % hourHeight) / hourHeight) * 60);
+    
+    const dayStart = new Date(weekStart);
+    dayStart.setDate(dayStart.getDate() + dayIndex);
+    dayStart.setHours(hour, minute, 0, 0);
+    
+    return dayStart;
+  }, [weekStart]);
 
   // Calculate daily totals
   const dailyTotals = weekdays.map((_, dayIndex) => {
@@ -148,44 +166,110 @@ export function CalendarGrid({ selectedDate }: CalendarGridProps) {
         </div>
 
         {/* Calendar Body */}
-        <div className="relative" ref={gridRef}>
-          <div className="grid grid-cols-8">
+        <div className="flex" ref={gridRef}>
+          {/* Time Column */}
+          <div className="w-20 border-r border-border">
             {hours.map((hour) => (
-              <div key={hour} className="contents">
-                <div className="border-b border-border">
-                  <div className="p-2 text-xs text-muted-foreground border-r border-border">
-                    {hour === 12 ? "12:00 PM" : hour > 12 ? `${hour - 12}:00 PM` : `${hour}:00 AM`}
-                  </div>
-                  {Array.from({ length: 7 }, (_, dayIndex) => {
-                    const dayStart = new Date(weekStart);
-                    dayStart.setDate(dayStart.getDate() + dayIndex);
-                    
-                    // Find time entries for this day and hour
-                    const dayEntries = timeEntries.filter(entry => {
-                      const entryDate = new Date(entry.startTime);
-                      return entryDate.toDateString() === dayStart.toDateString();
-                    });
-
-                    return (
-                      <div
-                        key={dayIndex}
-                        className="h-16 border-r border-border relative last:border-r-0"
-                        data-testid={`calendar-cell-${hour}-${dayIndex}`}
-                      >
-                        {dayEntries
-                          .filter(entry => {
-                            const startHour = new Date(entry.startTime).getHours();
-                            const endTime = entry.endTime ? new Date(entry.endTime) : new Date(new Date(entry.startTime).getTime() + (entry.duration || 0) * 1000);
-                            const endHour = endTime.getHours();
-                            return startHour <= hour && hour < endHour;
-                          })
-                          .map(entry => renderTimeBlock(entry, dayIndex))}
-                      </div>
-                    );
-                  })}
+              <div key={hour} className="h-16 border-b border-border flex items-center justify-center">
+                <div className="text-xs text-muted-foreground">
+                  {hour === 12 ? "12:00 PM" : hour > 12 ? `${hour - 12}:00 PM` : `${hour}:00 AM`}
                 </div>
               </div>
             ))}
+          </div>
+          
+          {/* Days Grid */}
+          <div className="flex-1 grid grid-cols-7">
+            {Array.from({ length: 7 }, (_, dayIndex) => {
+              const dayStart = new Date(weekStart);
+              dayStart.setDate(dayStart.getDate() + dayIndex);
+              
+              // Find time entries for this day
+              const dayEntries = timeEntries.filter(entry => {
+                const entryDate = new Date(entry.startTime);
+                return entryDate.toDateString() === dayStart.toDateString();
+              });
+
+              return (
+                <div
+                  key={dayIndex}
+                  className="border-r border-border relative last:border-r-0"
+                  style={{ height: hours.length * 64 }} // 64px per hour
+                  data-testid={`calendar-day-${dayIndex}`}
+                  onMouseDown={(e) => {
+                    const time = getTimeFromPosition(e.clientY, dayIndex);
+                    if (time) {
+                      setDragStart({ y: e.clientY, startTime: time });
+                      setIsCreatingTimeBlock(true);
+                    }
+                  }}
+                  onMouseMove={(e) => {
+                    if (dragStart && isCreatingTimeBlock) {
+                      const endTime = getTimeFromPosition(e.clientY, dayIndex);
+                      if (endTime) {
+                        setDragStart({ ...dragStart, endTime });
+                      }
+                    }
+                  }}
+                  onMouseUp={() => {
+                    if (dragStart && dragStart.endTime && isCreatingTimeBlock) {
+                      // Create new time entry
+                      const duration = Math.floor((dragStart.endTime.getTime() - dragStart.startTime.getTime()) / 1000);
+                      if (duration > 0) {
+                        const newTimeEntry: TimeEntryWithDetails = {
+                          id: 'temp-' + Date.now(),
+                          description: null,
+                          startTime: dragStart.startTime,
+                          endTime: dragStart.endTime,
+                          duration,
+                          projectId: null,
+                          userId: 'camila',
+                          isRunning: false,
+                          hourlyRate: null,
+                          project: undefined,
+                          tags: []
+                        };
+                        setSelectedTimeEntry(newTimeEntry);
+                        setIsModalOpen(true);
+                      }
+                    }
+                    setDragStart(null);
+                    setIsCreatingTimeBlock(false);
+                  }}
+                >
+                  {/* Hour lines */}
+                  {hours.map((hour, hourIndex) => (
+                    <div
+                      key={hour}
+                      className="absolute border-b border-border w-full"
+                      style={{ top: hourIndex * 64, height: 64 }}
+                    />
+                  ))}
+                  
+                  {/* Time blocks */}
+                  {dayEntries.map(entry => renderTimeBlock(entry, dayIndex))}
+                  
+                  {/* Preview for drag creation */}
+                  {dragStart && isCreatingTimeBlock && dragStart.endTime && (
+                    <div
+                      className="absolute bg-blue-200 border-2 border-blue-400 opacity-50"
+                      style={{
+                        top: Math.min(
+                          (dragStart.startTime.getHours() + dragStart.startTime.getMinutes() / 60 - 9) * 64,
+                          (dragStart.endTime.getHours() + dragStart.endTime.getMinutes() / 60 - 9) * 64
+                        ),
+                        height: Math.abs(
+                          (dragStart.endTime.getHours() + dragStart.endTime.getMinutes() / 60) - 
+                          (dragStart.startTime.getHours() + dragStart.startTime.getMinutes() / 60)
+                        ) * 64,
+                        left: 4,
+                        right: 4
+                      }}
+                    />
+                  )}
+                </div>
+              );
+            })}
           </div>
         </div>
       </div>
