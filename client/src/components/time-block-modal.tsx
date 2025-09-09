@@ -34,8 +34,8 @@ export function TimeBlockModal({ isOpen, onClose, timeEntry }: TimeBlockModalPro
     mutationFn: async (data: {
       description?: string;
       projectId?: string;
-      startTime: Date;
-      endTime?: Date;
+      startTime: string;
+      endTime?: string;
       duration?: number;
       userId: string;
     }) => {
@@ -54,8 +54,8 @@ export function TimeBlockModal({ isOpen, onClose, timeEntry }: TimeBlockModalPro
       id: string;
       description?: string;
       projectId?: string;
-      startTime?: Date;
-      endTime?: Date;
+      startTime?: string;
+      endTime?: string;
       duration?: number;
     }) => {
       const response = await apiRequest("PUT", `/api/time-entries/${data.id}`, data);
@@ -124,8 +124,8 @@ export function TimeBlockModal({ isOpen, onClose, timeEntry }: TimeBlockModalPro
       createTimeEntryMutation.mutate({
         description,
         projectId: selectedProjectId === "none" ? undefined : selectedProjectId,
-        startTime: startDateTime,
-        endTime: endDateTime,
+        startTime: startDateTime.toISOString(),
+        endTime: endDateTime?.toISOString(),
         duration,
         userId: timeEntry.userId,
       });
@@ -134,8 +134,8 @@ export function TimeBlockModal({ isOpen, onClose, timeEntry }: TimeBlockModalPro
         id: timeEntry.id,
         description,
         projectId: selectedProjectId === "none" ? undefined : selectedProjectId,
-        startTime: startDateTime,
-        endTime: endDateTime,
+        startTime: startDateTime.toISOString(),
+        endTime: endDateTime?.toISOString(),
         duration,
       });
     }

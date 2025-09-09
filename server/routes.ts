@@ -103,14 +103,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/time-entries", async (req, res) => {
     try {
-      console.log("Received time entry data:", req.body);
       const entryData = insertTimeEntrySchema.parse({ ...req.body, userId: defaultUserId });
-      console.log("Parsed time entry data:", entryData);
       const entry = await storage.createTimeEntry(entryData);
       res.json(entry);
     } catch (error) {
-      console.error("Time entry validation error:", error);
-      res.status(400).json({ error: "Invalid time entry data", details: error instanceof Error ? error.message : String(error) });
+      res.status(400).json({ error: "Invalid time entry data" });
     }
   });
 

@@ -21,7 +21,7 @@ export function useTimer() {
     mutationFn: async (data: { description?: string; projectId?: string }) => {
       const response = await apiRequest("POST", "/api/time-entries", {
         description: data.description || "",
-        startTime: new Date(),
+        startTime: new Date().toISOString(),
         isRunning: true,
         projectId: data.projectId || null,
         userId: "camila",
