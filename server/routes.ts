@@ -15,6 +15,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const projects = await storage.getProjects(defaultUserId);
       res.json(projects);
     } catch (error) {
+      console.error("Error fetching projects:", error);
       res.status(500).json({ error: "Failed to fetch projects" });
     }
   });
@@ -123,8 +124,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put("/api/time-entries/:id", async (req, res) => {
     try {
       const { id } = req.params;
-      const updates = req.body;
-      const entry = await storage.updateTimeEntry(id, updates);
+      // Convert ISO strings to Date objects for consistency
+      const processedUpdates = { ...req.body };
+      if (processedUpdates.startTime) {
+        processedUpdates.startTime = new Date(processedUpdates.startTime);
+      }
+      if (processedUpdates.endTime) {
+        processedUpdates.endTime = new Date(processedUpdates.endTime);
+      }
+      const entry = await storage.updateTimeEntry(id, processedUpdates);
       if (!entry) {
         return res.status(404).json({ error: "Time entry not found" });
       }
@@ -137,13 +145,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/time-entries/:id/stop", async (req, res) => {
     try {
       const { id } = req.params;
+      
+      if (!id || typeof id !== 'string') {
+        return res.status(400).json({ error: "Invalid time entry ID" });
+      }
+      
       const entry = await storage.stopTimeEntry(id, new Date());
       if (!entry) {
         return res.status(404).json({ error: "Time entry not found" });
       }
       res.json(entry);
     } catch (error) {
-      res.status(500).json({ error: "Failed to stop time entry" });
+      console.error("Error stopping time entry:", error);
+      res.status(500).json({ error: "Failed to stop time entry", details: error.message });
     }
   });
 

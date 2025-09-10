@@ -230,7 +230,7 @@ export default function Reports() {
 
         {/* Time Entries Table */}
         <Card>
-          <div className="flex items-center justify-between p-4 border-b border-border">
+          <div className="flex items-center justify-between p-4 border-b border-card-border">
             <h3 className="font-medium">
               All time entries from {format(new Date(startDate), "MM/dd/yyyy")} to {format(new Date(endDate), "MM/dd/yyyy")}
             </h3>
@@ -242,7 +242,7 @@ export default function Reports() {
 
           <div className="overflow-x-auto">
             <table className="w-full" data-testid="time-entries-table">
-              <thead className="border-b border-border">
+              <thead className="border-b border-card-border">
                 <tr className="text-left">
                   <th className="p-4 font-medium text-muted-foreground">
                     <Checkbox
@@ -276,7 +276,7 @@ export default function Reports() {
                   </tr>
                 ) : (
                   timeEntries.map((entry) => (
-                    <tr key={entry.id} className="border-b border-border hover:bg-muted/50" data-testid={`entry-row-${entry.id}`}>
+                    <tr key={entry.id} className="border-b border-card-border hover:bg-muted/50" data-testid={`entry-row-${entry.id}`}>
                       <td className="p-4">
                         <Checkbox
                           checked={selectedEntries.has(entry.id)}

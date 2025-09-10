@@ -41,6 +41,8 @@ export function useTimer() {
       return response.json();
     },
     onSuccess: () => {
+      // Clear the running entry immediately to provide instant feedback
+      queryClient.setQueryData(["/api/time-entries/running"], null);
       queryClient.invalidateQueries({ queryKey: ["/api/time-entries/running"] });
       queryClient.invalidateQueries({ queryKey: ["/api/time-entries"] });
     },

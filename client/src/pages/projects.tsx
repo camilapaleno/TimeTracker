@@ -19,7 +19,7 @@ export default function Projects() {
   const [showFilter, setShowFilter] = useState("all");
   const [newProject, setNewProject] = useState({
     name: "",
-    color: "#3b82f6",
+    gradientIndex: 0,
     hourlyRate: "",
   });
   
@@ -33,14 +33,14 @@ export default function Projects() {
 
   // Create project mutation
   const createProjectMutation = useMutation({
-    mutationFn: async (projectData: { name: string; color: string; hourlyRate?: number }) => {
+    mutationFn: async (projectData: { name: string; gradientIndex: number; hourlyRate?: number }) => {
       const response = await apiRequest("POST", "/api/projects", projectData);
       return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
       setIsCreateModalOpen(false);
-      setNewProject({ name: "", color: "#3b82f6", hourlyRate: "" });
+      setNewProject({ name: "", gradientIndex: 0, hourlyRate: "" });
       toast({ title: "Project created successfully" });
     },
     onError: () => {
@@ -87,7 +87,7 @@ export default function Projects() {
 
     createProjectMutation.mutate({
       name: newProject.name,
-      color: newProject.color,
+      gradientIndex: newProject.gradientIndex,
       hourlyRate: newProject.hourlyRate ? parseFloat(newProject.hourlyRate) : undefined,
     });
   };
@@ -99,7 +99,7 @@ export default function Projects() {
       id: editingProject.id,
       updates: {
         name: editingProject.name,
-        color: editingProject.color,
+        gradientIndex: editingProject.gradientIndex,
         hourlyRate: editingProject.hourlyRate,
       },
     });
@@ -132,9 +132,17 @@ export default function Projects() {
     return `${hours.toFixed(1)} h`;
   };
 
-  const predefinedColors = [
-    "#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6",
-    "#06b6d4", "#f97316", "#84cc16", "#ec4899", "#6366f1"
+  const gradientOptions = [
+    { index: 0, name: "Blue Ocean", description: "Calm blue gradient" },
+    { index: 1, name: "Emerald Forest", description: "Fresh green gradient" },
+    { index: 2, name: "Golden Sunset", description: "Warm amber gradient" },
+    { index: 3, name: "Ruby Fire", description: "Bold red gradient" },
+    { index: 4, name: "Purple Dream", description: "Rich purple gradient" },
+    { index: 5, name: "Cyan Wave", description: "Cool cyan gradient" },
+    { index: 6, name: "Orange Glow", description: "Vibrant orange gradient" },
+    { index: 7, name: "Spring Green", description: "Bright lime gradient" },
+    { index: 8, name: "Pink Blossom", description: "Soft pink gradient" },
+    { index: 9, name: "Indigo Night", description: "Deep indigo gradient" },
   ];
 
   return (
@@ -169,7 +177,7 @@ export default function Projects() {
         <Card className="overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full" data-testid="projects-table">
-              <thead className="border-b border-border">
+              <thead className="border-b border-card-border">
                 <tr className="text-left">
                   <th className="p-4">
                     <Checkbox
@@ -200,7 +208,7 @@ export default function Projects() {
                   </tr>
                 ) : (
                   filteredProjects.map((project) => (
-                    <tr key={project.id} className="border-b border-border hover:bg-muted/50" data-testid={`project-row-${project.id}`}>
+                    <tr key={project.id} className="border-b border-card-border hover:bg-muted/50" data-testid={`project-row-${project.id}`}>
                       <td className="p-4">
                         <Checkbox
                           checked={selectedProjects.has(project.id)}
@@ -210,12 +218,10 @@ export default function Projects() {
                       <td className="p-4">
                         <div className="flex items-center space-x-3">
                           <div 
-                            className="w-3 h-3 rounded-full" 
-                            style={{ backgroundColor: project.color }}
+                            className={`w-3 h-3 rounded-full project-gradient-${project.gradientIndex || 0}`}
                           />
                           <span 
                             className="font-medium cursor-pointer hover:underline" 
-                            style={{ color: project.color }}
                             onClick={() => setEditingProject(project)}
                             data-testid={`project-name-${project.id}`}
                           >
@@ -266,27 +272,20 @@ export default function Projects() {
             </div>
 
             <div>
-              <Label className="text-sm font-medium mb-2">Color</Label>
-              <div className="flex space-x-2 mb-2">
-                {predefinedColors.map((color) => (
+              <Label className="text-sm font-medium mb-2">Gradient</Label>
+              <div className="grid grid-cols-5 gap-2">
+                {gradientOptions.map((gradient) => (
                   <button
-                    key={color}
-                    className={`w-8 h-8 rounded-full border-2 ${
-                      newProject.color === color ? "border-foreground" : "border-transparent"
-                    }`}
-                    style={{ backgroundColor: color }}
-                    onClick={() => setNewProject({ ...newProject, color })}
-                    data-testid={`color-option-${color}`}
+                    key={gradient.index}
+                    className={`w-12 h-8 rounded border-2 transition-all ${
+                      newProject.gradientIndex === gradient.index ? "border-foreground scale-105" : "border-border"
+                    } project-gradient-${gradient.index}`}
+                    onClick={() => setNewProject({ ...newProject, gradientIndex: gradient.index })}
+                    title={gradient.name}
+                    data-testid={`gradient-option-${gradient.index}`}
                   />
                 ))}
               </div>
-              <Input
-                type="color"
-                value={newProject.color}
-                onChange={(e) => setNewProject({ ...newProject, color: e.target.value })}
-                className="w-full h-10"
-                data-testid="input-project-color"
-              />
             </div>
 
             <div>
@@ -334,27 +333,20 @@ export default function Projects() {
               </div>
 
               <div>
-                <Label className="text-sm font-medium mb-2">Color</Label>
-                <div className="flex space-x-2 mb-2">
-                  {predefinedColors.map((color) => (
+                <Label className="text-sm font-medium mb-2">Gradient</Label>
+                <div className="grid grid-cols-5 gap-2">
+                  {gradientOptions.map((gradient) => (
                     <button
-                      key={color}
-                      className={`w-8 h-8 rounded-full border-2 ${
-                        editingProject.color === color ? "border-foreground" : "border-transparent"
-                      }`}
-                      style={{ backgroundColor: color }}
-                      onClick={() => setEditingProject({ ...editingProject, color })}
-                      data-testid={`edit-color-option-${color}`}
+                      key={gradient.index}
+                      className={`w-12 h-8 rounded border-2 transition-all ${
+                        editingProject.gradientIndex === gradient.index ? "border-foreground scale-105" : "border-border"
+                      } project-gradient-${gradient.index}`}
+                      onClick={() => setEditingProject({ ...editingProject, gradientIndex: gradient.index })}
+                      title={gradient.name}
+                      data-testid={`edit-gradient-option-${gradient.index}`}
                     />
                   ))}
                 </div>
-                <Input
-                  type="color"
-                  value={editingProject.color}
-                  onChange={(e) => setEditingProject({ ...editingProject, color: e.target.value })}
-                  className="w-full h-10"
-                  data-testid="input-edit-project-color"
-                />
               </div>
 
               <div>

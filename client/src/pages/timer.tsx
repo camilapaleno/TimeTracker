@@ -1,17 +1,26 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Play, Pause, FolderPlus, Tag, StickyNote, DollarSign, MoreVertical, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { WeekPicker } from "@/components/week-picker";
 import { CalendarGrid } from "@/components/calendar-grid";
+import { TagSelector } from "@/components/tag-selector";
 import { useTimer } from "@/hooks/use-timer";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import type { Project, TimeEntryWithDetails } from "@shared/schema";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Textarea } from "@/components/ui/textarea";
+import { apiRequest } from "@/lib/queryClient";
+import type { Project, TimeEntryWithDetails, Tag as TagType } from "@shared/schema";
 import { startOfWeek, endOfWeek } from "date-fns";
 
 export default function Timer() {
   const [selectedDate, setSelectedDate] = useState(new Date());
+  const [runningEntryTags, setRunningEntryTags] = useState<TagType[]>([]);
+  const [tempDescription, setTempDescription] = useState("");
+  const [isDescriptionOpen, setIsDescriptionOpen] = useState(false);
+  const queryClient = useQueryClient();
+  
   const {
     formattedTime,
     description,
@@ -20,6 +29,7 @@ export default function Timer() {
     toggleTimer,
     updateDescription,
     updateProject,
+    runningEntry,
   } = useTimer();
 
   // Fetch projects for the dropdown
@@ -43,13 +53,82 @@ export default function Timer() {
 
   const selectedProject = projects.find(p => p.id === selectedProjectId);
 
+  // Add tag to time entry mutation
+  const addTagMutation = useMutation({
+    mutationFn: async ({ timeEntryId, tagId }: { timeEntryId: string; tagId: string }) => {
+      const response = await apiRequest("POST", `/api/time-entries/${timeEntryId}/tags`, { tagId });
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/time-entries"] });
+    }
+  });
+
+  // Remove tag from time entry mutation
+  const removeTagMutation = useMutation({
+    mutationFn: async ({ timeEntryId, tagId }: { timeEntryId: string; tagId: string }) => {
+      const response = await apiRequest("DELETE", `/api/time-entries/${timeEntryId}/tags/${tagId}`);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/time-entries"] });
+    }
+  });
+
+  // Get running entry details from the main time entries query 
+  const runningEntryWithDetails = weekEntries.find(entry => entry.id === runningEntry?.id);
+
+  // Update local tags when running entry changes
+  useEffect(() => {
+    if (runningEntryWithDetails?.tags) {
+      setRunningEntryTags(runningEntryWithDetails.tags);
+    } else if (!isRunning) {
+      setRunningEntryTags([]);
+    }
+  }, [runningEntryWithDetails, isRunning]);
+
+  // Helper function to manage tag associations for running entry
+  const updateRunningEntryTags = async (newTags: TagType[], oldTags: TagType[]) => {
+    if (!runningEntry?.id) return;
+    
+    const newTagIds = new Set(newTags.map(tag => tag.id));
+    const oldTagIds = new Set(oldTags.map(tag => tag.id));
+    
+    // Add new tags
+    for (const tag of newTags) {
+      if (!oldTagIds.has(tag.id)) {
+        await addTagMutation.mutateAsync({ timeEntryId: runningEntry.id, tagId: tag.id });
+      }
+    }
+    
+    // Remove old tags
+    for (const tag of oldTags) {
+      if (!newTagIds.has(tag.id)) {
+        await removeTagMutation.mutateAsync({ timeEntryId: runningEntry.id, tagId: tag.id });
+      }
+    }
+    
+    setRunningEntryTags(newTags);
+  };
+
+  // Handle description changes
+  const handleDescriptionSave = () => {
+    updateDescription(tempDescription);
+    setIsDescriptionOpen(false);
+  };
+
+  const handleDescriptionOpen = () => {
+    setTempDescription(description || "");
+    setIsDescriptionOpen(true);
+  };
+
   return (
     <div className="flex flex-col h-full" data-testid="timer-page">
       {/* Header */}
-      <header className="bg-card border-b border-border px-6 py-4">
+      <header className="bg-card border-b border-card-border px-6 py-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-4">
-            <h1 className="text-xl font-semibold" data-testid="page-title">Timer</h1>
+            <h1 className="text-xl font-semibold" data-testid="page-title">Hello! Let's get to work.</h1>
           </div>
           
           {/* Timer Controls */}
@@ -61,18 +140,73 @@ export default function Timer() {
             
             {/* Action Icons */}
             <div className="flex items-center space-x-2">
-              <Button variant="ghost" size="icon" title="Add Project" data-testid="button-add-project">
-                <FolderPlus className="h-5 w-5 text-muted-foreground" />
-              </Button>
-              <Button variant="ghost" size="icon" title="Add Tag" data-testid="button-add-tag">
-                <Tag className="h-5 w-5 text-muted-foreground" />
-              </Button>
-              <Button variant="ghost" size="icon" title="Add Note" data-testid="button-add-note">
-                <StickyNote className="h-5 w-5 text-muted-foreground" />
-              </Button>
-              <Button variant="ghost" size="icon" title="Set Rate" data-testid="button-set-rate">
-                <DollarSign className="h-5 w-5 text-muted-foreground" />
-              </Button>
+              {/* Tag Selector - only show when timer is running */}
+              {isRunning && runningEntry && (
+                <TagSelector
+                  selectedTags={runningEntryTags}
+                  onTagsChange={(newTags) => updateRunningEntryTags(newTags, runningEntryTags)}
+                  showSelectedTags={false}
+                >
+                  <Button variant="ghost" size="icon" title="Add Tag" data-testid="button-add-tag">
+                    <Tag className={`h-5 w-5 ${runningEntryTags.length > 0 ? 'text-primary' : 'text-muted-foreground'}`} />
+                  </Button>
+                </TagSelector>
+              )}
+              {/* Disabled tag button when not running */}
+              {!isRunning && (
+                <Button variant="ghost" size="icon" title="Add Tag (Timer not running)" data-testid="button-add-tag" disabled>
+                  <Tag className="h-5 w-5 text-muted-foreground" />
+                </Button>
+              )}
+
+              {/* Description Editor - only show when timer is running */}
+              {isRunning && runningEntry && (
+                <Popover open={isDescriptionOpen} onOpenChange={setIsDescriptionOpen}>
+                  <PopoverTrigger asChild>
+                    <Button 
+                      variant="ghost" 
+                      size="icon" 
+                      title="Add Description" 
+                      data-testid="button-add-note"
+                      onClick={handleDescriptionOpen}
+                    >
+                      <StickyNote className={`h-5 w-5 ${description ? 'text-primary' : 'text-muted-foreground'}`} />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-80" align="start">
+                    <div className="space-y-3">
+                      <h4 className="font-medium text-sm">Description</h4>
+                      <Textarea
+                        placeholder="What are you working on?"
+                        value={tempDescription}
+                        onChange={(e) => setTempDescription(e.target.value)}
+                        rows={3}
+                      />
+                      <div className="flex justify-end space-x-2">
+                        <Button 
+                          variant="outline" 
+                          size="sm"
+                          onClick={() => setIsDescriptionOpen(false)}
+                        >
+                          Cancel
+                        </Button>
+                        <Button 
+                          size="sm"
+                          onClick={handleDescriptionSave}
+                        >
+                          Save
+                        </Button>
+                      </div>
+                    </div>
+                  </PopoverContent>
+                </Popover>
+              )}
+              {/* Disabled description button when not running */}
+              {!isRunning && (
+                <Button variant="ghost" size="icon" title="Add Description (Timer not running)" data-testid="button-add-note" disabled>
+                  <StickyNote className="h-5 w-5 text-muted-foreground" />
+                </Button>
+              )}
             </div>
 
             {/* Project Selector */}
@@ -109,24 +243,10 @@ export default function Timer() {
               )}
             </Button>
 
-            {/* Settings */}
-            <Button variant="ghost" size="icon" data-testid="button-settings">
-              <MoreVertical className="h-5 w-5 text-muted-foreground" />
-            </Button>
           </div>
         </div>
 
-        {/* Timer Description */}
-        <div className="mt-4">
-          <Input
-            type="text"
-            placeholder="What are you working on?"
-            value={description}
-            onChange={(e) => updateDescription(e.target.value)}
-            className="w-full bg-transparent text-lg font-medium border-none shadow-none px-0 focus-visible:ring-0"
-            data-testid="input-timer-description"
-          />
-        </div>
+
       </header>
 
       {/* Timer Content */}
@@ -142,9 +262,6 @@ export default function Timer() {
             </div>
           </div>
 
-          <Button variant="ghost" size="icon" data-testid="button-add-entry">
-            <Plus className="h-5 w-5" />
-          </Button>
         </div>
 
         {/* Calendar Grid */}

@@ -6,9 +6,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { TagSelector } from "./tag-selector";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
-import type { TimeEntryWithDetails, Project } from "@shared/schema";
+import type { TimeEntryWithDetails, Project, Tag as TagType } from "@shared/schema";
 import { format } from "date-fns";
 
 interface TimeBlockModalProps {
@@ -22,6 +23,7 @@ export function TimeBlockModal({ isOpen, onClose, timeEntry }: TimeBlockModalPro
   const [startTime, setStartTime] = useState("");
   const [endTime, setEndTime] = useState("");
   const [selectedProjectId, setSelectedProjectId] = useState<string>("");
+  const [selectedTags, setSelectedTags] = useState<TagType[]>([]);
   const queryClient = useQueryClient();
 
   // Fetch projects
@@ -79,10 +81,27 @@ export function TimeBlockModal({ isOpen, onClose, timeEntry }: TimeBlockModalPro
     },
   });
 
+  // Add tag to time entry mutation
+  const addTagMutation = useMutation({
+    mutationFn: async ({ timeEntryId, tagId }: { timeEntryId: string; tagId: string }) => {
+      const response = await apiRequest("POST", `/api/time-entries/${timeEntryId}/tags`, { tagId });
+      return response.json();
+    },
+  });
+
+  // Remove tag from time entry mutation
+  const removeTagMutation = useMutation({
+    mutationFn: async ({ timeEntryId, tagId }: { timeEntryId: string; tagId: string }) => {
+      const response = await apiRequest("DELETE", `/api/time-entries/${timeEntryId}/tags/${tagId}`);
+      return response.json();
+    },
+  });
+
   useEffect(() => {
     if (timeEntry) {
       setDescription(timeEntry.description || "");
       setSelectedProjectId(timeEntry.projectId || "none");
+      setSelectedTags(timeEntry.tags || []);
       
       if (timeEntry.startTime) {
         const start = new Date(timeEntry.startTime);
@@ -93,10 +112,37 @@ export function TimeBlockModal({ isOpen, onClose, timeEntry }: TimeBlockModalPro
         const end = new Date(timeEntry.endTime);
         setEndTime(format(end, "HH:mm"));
       }
+    } else {
+      // Reset form when no time entry
+      setDescription("");
+      setSelectedProjectId("none");
+      setSelectedTags([]);
+      setStartTime("");
+      setEndTime("");
     }
   }, [timeEntry]);
 
-  const handleSave = () => {
+  // Helper function to manage tag associations
+  const updateTagAssociations = async (timeEntryId: string, newTags: TagType[], oldTags: TagType[]) => {
+    const newTagIds = new Set(newTags.map(tag => tag.id));
+    const oldTagIds = new Set(oldTags.map(tag => tag.id));
+    
+    // Add new tags
+    for (const tag of newTags) {
+      if (!oldTagIds.has(tag.id)) {
+        await addTagMutation.mutateAsync({ timeEntryId, tagId: tag.id });
+      }
+    }
+    
+    // Remove old tags
+    for (const tag of oldTags) {
+      if (!newTagIds.has(tag.id)) {
+        await removeTagMutation.mutateAsync({ timeEntryId, tagId: tag.id });
+      }
+    }
+  };
+
+  const handleSave = async () => {
     if (!timeEntry) return;
 
     const startDateTime = new Date(timeEntry.startTime);
@@ -119,25 +165,40 @@ export function TimeBlockModal({ isOpen, onClose, timeEntry }: TimeBlockModalPro
       duration = Math.floor((endDateTime.getTime() - startDateTime.getTime()) / 1000);
     }
 
-    // Check if this is a temp entry (new entry)
-    if (timeEntry.id.startsWith('temp-')) {
-      createTimeEntryMutation.mutate({
-        description,
-        projectId: selectedProjectId === "none" ? undefined : selectedProjectId,
-        startTime: startDateTime.toISOString(),
-        endTime: endDateTime?.toISOString(),
-        duration,
-        userId: timeEntry.userId,
-      });
-    } else {
-      updateTimeEntryMutation.mutate({
-        id: timeEntry.id,
-        description,
-        projectId: selectedProjectId === "none" ? undefined : selectedProjectId,
-        startTime: startDateTime.toISOString(),
-        endTime: endDateTime?.toISOString(),
-        duration,
-      });
+    try {
+      let savedEntryId: string;
+
+      // Check if this is a temp entry (new entry)
+      if (timeEntry.id.startsWith('temp-')) {
+        const result = await createTimeEntryMutation.mutateAsync({
+          description,
+          projectId: selectedProjectId === "none" ? undefined : selectedProjectId,
+          startTime: startDateTime.toISOString(),
+          endTime: endDateTime?.toISOString(),
+          duration,
+          userId: timeEntry.userId,
+        });
+        savedEntryId = result.id;
+      } else {
+        await updateTimeEntryMutation.mutateAsync({
+          id: timeEntry.id,
+          description,
+          projectId: selectedProjectId === "none" ? undefined : selectedProjectId,
+          startTime: startDateTime.toISOString(),
+          endTime: endDateTime?.toISOString(),
+          duration,
+        });
+        savedEntryId = timeEntry.id;
+      }
+
+      // Update tag associations
+      await updateTagAssociations(savedEntryId, selectedTags, timeEntry.tags || []);
+      
+      // Invalidate queries to refresh data
+      queryClient.invalidateQueries({ queryKey: ["/api/time-entries"] });
+      onClose();
+    } catch (error) {
+      console.error("Failed to save time entry:", error);
     }
   };
 
@@ -165,8 +226,7 @@ export function TimeBlockModal({ isOpen, onClose, timeEntry }: TimeBlockModalPro
             <div className="flex items-center space-x-2">
               {selectedProject && (
                 <div 
-                  className="w-3 h-3 rounded-full" 
-                  style={{ backgroundColor: selectedProject.color }}
+                  className={`w-3 h-3 rounded-full project-gradient-${selectedProject.gradientIndex || 0}`}
                 />
               )}
               <Select value={selectedProjectId} onValueChange={setSelectedProjectId}>
@@ -179,8 +239,7 @@ export function TimeBlockModal({ isOpen, onClose, timeEntry }: TimeBlockModalPro
                     <SelectItem key={project.id} value={project.id}>
                       <div className="flex items-center space-x-2">
                         <div 
-                          className="w-3 h-3 rounded-full" 
-                          style={{ backgroundColor: project.color }}
+                          className={`w-3 h-3 rounded-full project-gradient-${project.gradientIndex || 0}`}
                         />
                         <span>{project.name}</span>
                       </div>
@@ -189,18 +248,30 @@ export function TimeBlockModal({ isOpen, onClose, timeEntry }: TimeBlockModalPro
                 </SelectContent>
               </Select>
               <div className="flex items-center space-x-1 ml-auto">
-                <Button variant="ghost" size="icon" className="h-6 w-6">
-                  <Tag className="h-4 w-4" />
-                </Button>
-                <Button variant="ghost" size="icon" className="h-6 w-6">
-                  <DollarSign className="h-4 w-4" />
-                </Button>
-                <Button variant="ghost" size="icon" className="h-6 w-6">
-                  <StickyNote className="h-4 w-4" />
-                </Button>
+                <TagSelector
+                  selectedTags={selectedTags}
+                  onTagsChange={setSelectedTags}
+                >
+                  <Button variant="ghost" size="icon" className="h-6 w-6" title="Manage Tags">
+                    <Tag className="h-4 w-4" />
+                  </Button>
+                </TagSelector>
               </div>
             </div>
           </div>
+
+          {/* Tags Display */}
+          {selectedTags.length > 0 && (
+            <div>
+              <Label className="text-sm font-medium mb-2">Tags</Label>
+              <TagSelector
+                selectedTags={selectedTags}
+                onTagsChange={setSelectedTags}
+              >
+                <div></div>
+              </TagSelector>
+            </div>
+          )}
 
           {/* Time Range */}
           <div className="grid grid-cols-2 gap-4">

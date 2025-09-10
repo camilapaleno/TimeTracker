@@ -115,12 +115,26 @@ export class MemStorage implements IStorage {
         return sum + (entry.duration || 0) / 3600; // Convert seconds to hours
       }, 0);
 
+      let timeframe = 'No entries';
+      if (timeEntries.length > 0) {
+        try {
+          const timestamps = timeEntries.map(e => {
+            const startTime = e.startTime instanceof Date ? e.startTime : new Date(e.startTime);
+            return isNaN(startTime.getTime()) ? 0 : startTime.getTime();
+          }).filter(time => time > 0);
+          
+          if (timestamps.length > 0) {
+            timeframe = new Date(Math.max(...timestamps)).toLocaleDateString();
+          }
+        } catch (timeError) {
+          timeframe = 'Error calculating date';
+        }
+      }
+
       return {
         ...project,
         totalHours,
-        timeframe: timeEntries.length > 0 ? 
-          new Date(Math.max(...timeEntries.map(e => e.startTime.getTime()))).toLocaleDateString() : 
-          'No entries'
+        timeframe
       };
     });
   }
@@ -249,9 +263,27 @@ export class MemStorage implements IStorage {
 
   async stopTimeEntry(id: string, endTime: Date): Promise<TimeEntry | undefined> {
     const entry = this.timeEntries.get(id);
-    if (!entry) return undefined;
+    if (!entry) {
+      return undefined;
+    }
 
-    const duration = Math.floor((endTime.getTime() - entry.startTime.getTime()) / 1000);
+    if (!entry.isRunning) {
+      throw new Error("Time entry is not running");
+    }
+
+    // Ensure startTime is a Date object
+    const startTime = entry.startTime instanceof Date ? entry.startTime : new Date(entry.startTime);
+    
+    if (isNaN(startTime.getTime())) {
+      throw new Error("Invalid start time");
+    }
+    
+    if (endTime <= startTime) {
+      throw new Error("End time must be after start time");
+    }
+
+    const duration = Math.floor((endTime.getTime() - startTime.getTime()) / 1000);
+    
     const updatedEntry: TimeEntry = {
       ...entry,
       endTime,

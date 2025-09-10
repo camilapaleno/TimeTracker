@@ -52,7 +52,7 @@ export default function Invoices() {
         <Card className="overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full" data-testid="invoices-table">
-              <thead className="border-b border-border">
+              <thead className="border-b border-card-border">
                 <tr className="text-left">
                   <th className="p-4 font-medium text-muted-foreground">INVOICE #</th>
                   <th className="p-4 font-medium text-muted-foreground">INVOICE DATE</th>
@@ -89,7 +89,7 @@ export default function Invoices() {
                     return (
                       <tr 
                         key={invoice.id} 
-                        className="border-b border-border hover:bg-muted/50 cursor-pointer" 
+                        className="border-b border-card-border hover:bg-muted/50 cursor-pointer" 
                         onClick={() => handleViewInvoice(invoice)}
                         data-testid={`invoice-row-${invoice.id}`}
                       >
@@ -190,7 +190,7 @@ export default function Invoices() {
                   <div className="text-sm font-medium mb-3">Time Entries</div>
                   <div className="space-y-2">
                     {invoiceDetails.timeEntries.map((entry) => (
-                      <div key={entry.id} className="flex justify-between items-start py-2 border-b border-border last:border-b-0">
+                      <div key={entry.id} className="flex justify-between items-start py-2 border-b border-card-border last:border-b-0">
                         <div className="flex-1">
                           <div className="text-sm font-medium">{entry.description || "No description"}</div>
                           <div className="text-xs text-muted-foreground">

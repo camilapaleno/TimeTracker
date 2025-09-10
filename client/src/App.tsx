@@ -10,7 +10,6 @@ import Projects from "@/pages/projects";
 import Invoices from "@/pages/invoices";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
-import { useEffect, useState } from "react";
 
 function Router() {
   return (
@@ -26,13 +25,6 @@ function Router() {
 }
 
 export default function App() {
-  const [isDarkMode, setIsDarkMode] = useState(true);
-
-  useEffect(() => {
-    // Always apply dark mode for this application
-    document.documentElement.classList.add("dark");
-  }, []);
-
   const style = {
     "--sidebar-width": "18rem", // 288px for better content
     "--sidebar-width-icon": "4rem", // default icon width

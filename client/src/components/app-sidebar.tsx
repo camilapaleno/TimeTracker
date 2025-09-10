@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/sidebar";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 export function AppSidebar() {
   const [location] = useLocation();
@@ -133,6 +134,11 @@ export function AppSidebar() {
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
+        
+        {/* Theme Toggle at bottom */}
+        <div className="mt-auto p-4">
+          <ThemeToggle />
+        </div>
       </SidebarContent>
     </Sidebar>
   );

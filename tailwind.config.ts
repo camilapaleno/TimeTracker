@@ -1,7 +1,7 @@
 import type { Config } from "tailwindcss";
 
 export default {
-  darkMode: ["class"],
+  darkMode: "class",
   content: ["./client/index.html", "./client/src/**/*.{js,jsx,ts,tsx}"],
   theme: {
     extend: {
@@ -77,7 +77,7 @@ export default {
         },
         status: {
           online: "rgb(34 197 94)",
-          away: "rgb(245 158 11)",
+          away: "rgb(156 163 175)",
           busy: "rgb(239 68 68)",
           offline: "rgb(156 163 175)",
         },
