@@ -21,11 +21,19 @@ export default function Reports() {
 
   // Fetch time entries with filters
   const { data: timeEntries = [], isLoading } = useQuery<TimeEntryWithDetails[]>({
-    queryKey: ["/api/time-entries", { 
-      startDate: new Date(startDate).toISOString(),
-      endDate: new Date(endDate).toISOString(),
-      projectId: selectedProjectId 
-    }],
+    queryKey: ["/api/time-entries", startDate, endDate, selectedProjectId],
+    queryFn: async () => {
+      const params = new URLSearchParams({
+        startDate: new Date(startDate).toISOString(),
+        endDate: new Date(endDate).toISOString(),
+      });
+      if (selectedProjectId) {
+        params.append('projectId', selectedProjectId);
+      }
+      const response = await fetch(`/api/time-entries?${params}`);
+      if (!response.ok) throw new Error('Failed to fetch time entries');
+      return response.json();
+    },
   });
 
   // Export report mutation
